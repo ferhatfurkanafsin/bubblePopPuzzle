@@ -1,0 +1,1401 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bubble Pop Puzzle - Game Demo</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%);
+            overflow: hidden;
+            touch-action: manipulation;
+        }
+
+        .game-container {
+            width: 100vw;
+            height: 100vh;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .game-header {
+            background: rgba(0, 0, 0, 0.2);
+            backdrop-filter: blur(15px);
+            padding: 15px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            color: white;
+            font-weight: bold;
+            border-bottom: 2px solid rgba(255, 255, 255, 0.1);
+            z-index: 100;
+        }
+
+        .game-info {
+            display: flex;
+            gap: 20px;
+            align-items: center;
+        }
+
+        .score {
+            font-size: 20px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+        }
+
+        .level {
+            background: linear-gradient(135deg, #10b981, #059669);
+            padding: 8px 15px;
+            border-radius: 20px;
+            font-size: 14px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+        }
+
+        .shots-left {
+            background: linear-gradient(135deg, #ef4444, #dc2626);
+            padding: 8px 15px;
+            border-radius: 20px;
+            font-size: 14px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+        }
+
+        .game-area {
+            flex: 1;
+            position: relative;
+            overflow: hidden;
+        }
+
+        canvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+            cursor: crosshair;
+        }
+
+        .game-controls {
+            background: rgba(0, 0, 0, 0.3);
+            backdrop-filter: blur(15px);
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 20px;
+            border-top: 2px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .bubble-shooter {
+            position: relative;
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #fbbf24, #f59e0b);
+            border: 4px solid rgba(255, 255, 255, 0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.3);
+        }
+
+        .current-bubble {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            border: 3px solid rgba(255, 255, 255, 0.8);
+            box-shadow: inset 0 4px 8px rgba(255, 255, 255, 0.3);
+            transition: transform 0.2s ease;
+        }
+
+        .current-bubble:hover {
+            transform: scale(1.1);
+        }
+
+        .next-bubble-container {
+            text-align: center;
+        }
+
+        .next-label {
+            color: rgba(255, 255, 255, 0.8);
+            font-size: 12px;
+            margin-bottom: 5px;
+        }
+
+        .next-bubble {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            border: 2px solid rgba(255, 255, 255, 0.6);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+        }
+
+        .power-ups {
+            display: flex;
+            gap: 10px;
+        }
+
+        .power-up-button {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            border: none;
+            font-size: 20px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .power-up-button:hover {
+            transform: scale(1.1);
+        }
+
+        .power-up-button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .power-up-button.bomb {
+            background: linear-gradient(135deg, #ef4444, #dc2626);
+            color: white;
+        }
+
+        .power-up-button.rainbow {
+            background: linear-gradient(135deg, #8b5cf6, #7c3aed);
+            color: white;
+        }
+
+        .power-up-count {
+            position: absolute;
+            top: -5px;
+            right: -5px;
+            background: #fbbf24;
+            color: #000;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            font-size: 10px;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .start-screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+            color: white;
+            text-align: center;
+            z-index: 1000;
+        }
+
+        .game-title {
+            font-size: 36px;
+            margin-bottom: 10px;
+            text-shadow: 3px 3px 6px rgba(0, 0, 0, 0.5);
+            background: linear-gradient(45deg, #ffd700, #ff6b35);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .game-subtitle {
+            font-size: 18px;
+            margin-bottom: 30px;
+            opacity: 0.9;
+        }
+
+        .game-instructions {
+            font-size: 14px;
+            margin-bottom: 30px;
+            line-height: 1.6;
+            max-width: 320px;
+            opacity: 0.8;
+        }
+
+        .start-button {
+            background: linear-gradient(135deg, #10b981, #059669);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            font-size: 18px;
+            border-radius: 30px;
+            cursor: pointer;
+            box-shadow: 0 8px 25px rgba(16, 185, 129, 0.4);
+            transition: all 0.3s ease;
+            font-weight: bold;
+        }
+
+        .start-button:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 12px 35px rgba(16, 185, 129, 0.6);
+        }
+
+        .game-over-screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.95);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+            color: white;
+            text-align: center;
+            z-index: 1000;
+            backdrop-filter: blur(10px);
+        }
+
+        .game-over-screen.show {
+            display: flex;
+            animation: fadeIn 0.5s ease;
+        }
+
+        .level-complete-screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.9);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+            color: white;
+            text-align: center;
+            z-index: 1000;
+            backdrop-filter: blur(10px);
+        }
+
+        .level-complete-screen.show {
+            display: flex;
+            animation: fadeIn 0.5s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.8); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        .final-score {
+            font-size: 48px;
+            margin-bottom: 15px;
+            color: #ffd700;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.7);
+        }
+
+        .level-complete-title {
+            font-size: 36px;
+            margin-bottom: 15px;
+            color: #10b981;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.7);
+        }
+
+        .level-score {
+            font-size: 24px;
+            margin-bottom: 20px;
+            color: #fbbf24;
+        }
+
+        .screen-subtitle {
+            font-size: 20px;
+            margin-bottom: 30px;
+            opacity: 0.9;
+        }
+
+        .stats-container {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 30px;
+            backdrop-filter: blur(10px);
+        }
+
+        .stat-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 10px;
+            font-size: 16px;
+        }
+
+        .button-container {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .restart-button, .continue-button {
+            background: linear-gradient(135deg, #10b981, #059669);
+            color: white;
+            border: none;
+            padding: 15px 35px;
+            font-size: 18px;
+            border-radius: 30px;
+            cursor: pointer;
+            box-shadow: 0 6px 20px rgba(16, 185, 129, 0.4);
+            transition: all 0.3s ease;
+            font-weight: bold;
+        }
+
+        .restart-button:hover, .continue-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(16, 185, 129, 0.6);
+        }
+
+        .menu-button {
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+            border: 2px solid rgba(255, 255, 255, 0.5);
+            padding: 15px 35px;
+            font-size: 18px;
+            border-radius: 30px;
+            cursor: pointer;
+            backdrop-filter: blur(10px);
+            transition: all 0.3s ease;
+            font-weight: bold;
+        }
+
+        .menu-button:hover {
+            background: rgba(255, 255, 255, 0.3);
+            transform: translateY(-2px);
+        }
+
+        .aim-line {
+            position: absolute;
+            pointer-events: none;
+            z-index: 50;
+        }
+
+        .combo-indicator {
+            position: absolute;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: linear-gradient(135deg, #ffd700, #ff6b35);
+            color: white;
+            padding: 10px 20px;
+            border-radius: 25px;
+            font-weight: bold;
+            font-size: 18px;
+            display: none;
+            z-index: 200;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+            animation: bounceIn 0.5s ease;
+        }
+
+        .combo-indicator.show {
+            display: block;
+        }
+
+        @keyframes bounceIn {
+            0% { transform: translateX(-50%) scale(0); }
+            50% { transform: translateX(-50%) scale(1.2); }
+            100% { transform: translateX(-50%) scale(1); }
+        }
+
+        .particle-system {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 100;
+        }
+
+        .particle {
+            position: absolute;
+            border-radius: 50%;
+            pointer-events: none;
+            animation: particleExplode 1s ease-out forwards;
+        }
+
+        @keyframes particleExplode {
+            0% {
+                opacity: 1;
+                transform: scale(1);
+            }
+            100% {
+                opacity: 0;
+                transform: scale(0) translate(var(--dx), var(--dy));
+            }
+        }
+
+        .trajectory-dots {
+            position: absolute;
+            pointer-events: none;
+            z-index: 25;
+        }
+
+        .trajectory-dot {
+            position: absolute;
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.6);
+            animation: dotPulse 1s infinite;
+        }
+
+        @keyframes dotPulse {
+            0%, 100% { opacity: 0.3; transform: scale(0.8); }
+            50% { opacity: 0.8; transform: scale(1.2); }
+        }
+
+        @media (max-width: 480px) {
+            .game-title {
+                font-size: 28px;
+            }
+            
+            .bubble-shooter {
+                width: 70px;
+                height: 70px;
+            }
+            
+            .current-bubble {
+                width: 50px;
+                height: 50px;
+            }
+            
+            .power-up-button {
+                width: 45px;
+                height: 45px;
+                font-size: 18px;
+            }
+            
+            .game-controls {
+                padding: 15px;
+                gap: 15px;
+            }
+        }
+
+        @media (orientation: landscape) and (max-height: 500px) {
+            .game-controls {
+                padding: 10px;
+            }
+            
+            .game-header {
+                padding: 10px 15px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <div class="start-screen" id="startScreen">
+            <h1 class="game-title">🫧 Bubble Pop Puzzle</h1>
+            <p class="game-subtitle">Physics-Based Puzzle Action!</p>
+            <p class="game-instructions">
+                🎯 Aim and shoot bubbles to match 3+ colors<br>
+                💥 Create combos for bonus points<br>
+                🌟 Use power-ups strategically<br>
+                🏆 Clear all bubbles to advance levels<br>
+                ⚡ Don't let bubbles reach the bottom!
+            </p>
+            <button class="start-button" onclick="startGame()">Start Popping</button>
+        </div>
+
+        <div class="game-header">
+            <div class="game-info">
+                <div class="score">Score: <span id="score">0</span></div>
+                <div class="level" id="levelDisplay">Level 1</div>
+                <div class="shots-left" id="shotsLeft">Shots: 20</div>
+            </div>
+        </div>
+
+        <div class="game-area">
+            <canvas id="gameCanvas"></canvas>
+            <div class="particle-system" id="particleSystem"></div>
+            <div class="trajectory-dots" id="trajectoryDots"></div>
+            <div class="combo-indicator" id="comboIndicator"></div>
+        </div>
+
+        <div class="game-controls">
+            <div class="next-bubble-container">
+                <div class="next-label">Next</div>
+                <div class="next-bubble" id="nextBubble"></div>
+            </div>
+
+            <div class="bubble-shooter">
+                <div class="current-bubble" id="currentBubble"></div>
+            </div>
+
+            <div class="power-ups">
+                <button class="power-up-button bomb" id="bombPowerUp" onclick="usePowerUp('bomb')" disabled>
+                    💣
+                    <div class="power-up-count" id="bombCount">0</div>
+                </button>
+                <button class="power-up-button rainbow" id="rainbowPowerUp" onclick="usePowerUp('rainbow')" disabled>
+                    🌈
+                    <div class="power-up-count" id="rainbowCount">0</div>
+                </button>
+            </div>
+        </div>
+
+        <div class="level-complete-screen" id="levelCompleteScreen">
+            <div class="level-complete-title">🎉 Level Complete!</div>
+            <div class="level-score" id="levelCompleteScore">0 Points</div>
+            <div class="screen-subtitle">Awesome job!</div>
+            <div class="stats-container">
+                <div class="stat-row">
+                    <span>Bubbles Cleared:</span>
+                    <span id="bubblesCleared">0</span>
+                </div>
+                <div class="stat-row">
+                    <span>Combo Bonus:</span>
+                    <span id="comboBonus">0</span>
+                </div>
+                <div class="stat-row">
+                    <span>Shots Used:</span>
+                    <span id="shotsUsed">0</span>
+                </div>
+            </div>
+            <div class="button-container">
+                <button class="continue-button" onclick="nextLevel()">Next Level</button>
+                <button class="menu-button" onclick="showMenu()">Main Menu</button>
+            </div>
+        </div>
+
+        <div class="game-over-screen" id="gameOverScreen">
+            <div class="final-score" id="finalScore">0</div>
+            <div class="screen-subtitle">Game Over!</div>
+            <div class="stats-container">
+                <div class="stat-row">
+                    <span>Levels Completed:</span>
+                    <span id="levelsCompleted">0</span>
+                </div>
+                <div class="stat-row">
+                    <span>Total Bubbles Popped:</span>
+                    <span id="totalBubbles">0</span>
+                </div>
+                <div class="stat-row">
+                    <span>Best Combo:</span>
+                    <span id="bestCombo">0</span>
+                </div>
+            </div>
+            <div class="button-container">
+                <button class="restart-button" onclick="restartGame()">Play Again</button>
+                <button class="menu-button" onclick="showMenu()">Main Menu</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        class BubblePopGame {
+            constructor() {
+                this.canvas = document.getElementById('gameCanvas');
+                this.ctx = this.canvas.getContext('2d');
+                this.setupCanvas();
+                
+                this.bubbleRadius = 20;
+                this.colors = ['#ef4444', '#f59e0b', '#10b981', '#3b82f6', '#8b5cf6', '#ec4899'];
+                this.bubbleGrid = [];
+                this.shooterBubble = null;
+                this.nextBubble = null;
+                this.trajectoryLine = null;
+                this.particles = [];
+                
+                this.score = 0;
+                this.level = 1;
+                this.shotsRemaining = 20;
+                this.gameRunning = false;
+                this.currentCombo = 0;
+                this.maxCombo = 0;
+                this.bubblesPopped = 0;
+                this.totalBubblesPopped = 0;
+                
+                this.powerUps = {
+                    bomb: 1,
+                    rainbow: 1
+                };
+                
+                this.mouse = { x: 0, y: 0 };
+                this.shooterPosition = { x: 0, y: 0 };
+                
+                this.bindEvents();
+                this.initializeLevel();
+            }
+
+            setupCanvas() {
+                this.canvas.width = window.innerWidth;
+                this.canvas.height = window.innerHeight - 160;
+                this.shooterPosition = {
+                    x: this.canvas.width / 2,
+                    y: this.canvas.height - 30
+                };
+            }
+
+            bindEvents() {
+                this.canvas.addEventListener('mousemove', (e) => this.handleMouseMove(e));
+                this.canvas.addEventListener('click', (e) => this.handleClick(e));
+                this.canvas.addEventListener('touchmove', (e) => this.handleTouchMove(e));
+                this.canvas.addEventListener('touchend', (e) => this.handleTouchEnd(e));
+                
+                window.addEventListener('resize', () => {
+                    this.setupCanvas();
+                });
+            }
+
+            handleMouseMove(e) {
+                if (!this.gameRunning) return;
+                
+                const rect = this.canvas.getBoundingClientRect();
+                this.mouse.x = e.clientX - rect.left;
+                this.mouse.y = e.clientY - rect.top;
+                this.updateTrajectory();
+            }
+
+            handleTouchMove(e) {
+                e.preventDefault();
+                if (!this.gameRunning) return;
+                
+                const rect = this.canvas.getBoundingClientRect();
+                const touch = e.touches[0];
+                this.mouse.x = touch.clientX - rect.left;
+                this.mouse.y = touch.clientY - rect.top;
+                this.updateTrajectory();
+            }
+
+            handleClick(e) {
+                if (!this.gameRunning) return;
+                this.shoot();
+            }
+
+            handleTouchEnd(e) {
+                e.preventDefault();
+                if (!this.gameRunning) return;
+                this.shoot();
+            }
+
+            initializeLevel() {
+                this.bubbleGrid = [];
+                this.particles = [];
+                this.bubblesPopped = 0;
+                this.currentCombo = 0;
+                
+                // Create bubble grid based on level
+                const rows = Math.min(5 + Math.floor(this.level / 2), 12);
+                const cols = Math.floor(this.canvas.width / (this.bubbleRadius * 2));
+                
+                for (let row = 0; row < rows; row++) {
+                    this.bubbleGrid[row] = [];
+                    const offset = (row % 2) * this.bubbleRadius;
+                    const bubblesInRow = row % 2 === 0 ? cols : cols - 1;
+                    
+                    for (let col = 0; col < bubblesInRow; col++) {
+                        // Not all positions have bubbles (create gaps)
+                        if (Math.random() > 0.3) {
+                            this.bubbleGrid[row][col] = {
+                                color: this.colors[Math.floor(Math.random() * this.colors.length)],
+                                x: col * (this.bubbleRadius * 2) + this.bubbleRadius + offset,
+                                y: row * (this.bubbleRadius * 1.8) + this.bubbleRadius,
+                                radius: this.bubbleRadius,
+                                row: row,
+                                col: col
+                            };
+                        }
+                    }
+                }
+                
+                this.generateNewBubble();
+                this.generateNextBubble();
+                this.updateDisplay();
+            }
+
+            generateNewBubble() {
+                this.shooterBubble = {
+                    color: this.nextBubble ? this.nextBubble.color : this.colors[Math.floor(Math.random() * this.colors.length)],
+                    x: this.shooterPosition.x,
+                    y: this.shooterPosition.y,
+                    radius: this.bubbleRadius
+                };
+                
+                this.updateCurrentBubbleDisplay();
+            }
+
+            generateNextBubble() {
+                this.nextBubble = {
+                    color: this.colors[Math.floor(Math.random() * this.colors.length)]
+                };
+                
+                this.updateNextBubbleDisplay();
+            }
+
+            updateCurrentBubbleDisplay() {
+                const bubbleElement = document.getElementById('currentBubble');
+                bubbleElement.style.backgroundColor = this.shooterBubble.color;
+            }
+
+            updateNextBubbleDisplay() {
+                const bubbleElement = document.getElementById('nextBubble');
+                bubbleElement.style.backgroundColor = this.nextBubble.color;
+            }
+
+            updateTrajectory() {
+                const dx = this.mouse.x - this.shooterPosition.x;
+                const dy = this.mouse.y - this.shooterPosition.y;
+                
+                if (dy > 0) return; // Don't allow shooting downwards
+                
+                const angle = Math.atan2(dy, dx);
+                const distance = 500;
+                
+                this.trajectoryLine = {
+                    startX: this.shooterPosition.x,
+                    startY: this.shooterPosition.y,
+                    endX: this.shooterPosition.x + Math.cos(angle) * distance,
+                    endY: this.shooterPosition.y + Math.sin(angle) * distance,
+                    angle: angle
+                };
+            }
+
+            shoot() {
+                if (!this.shooterBubble || this.shotsRemaining <= 0) return;
+                
+                const dx = this.mouse.x - this.shooterPosition.x;
+                const dy = this.mouse.y - this.shooterPosition.y;
+                
+                if (dy > 0) return; // Don't allow shooting downwards
+                
+                const distance = Math.sqrt(dx * dx + dy * dy);
+                const speed = 15;
+                
+                const movingBubble = {
+                    ...this.shooterBubble,
+                    vx: (dx / distance) * speed,
+                    vy: (dy / distance) * speed,
+                    moving: true
+                };
+                
+                this.animateBubble(movingBubble);
+                this.shotsRemaining--;
+                this.updateDisplay();
+                
+                // Generate next bubble
+                this.generateNewBubble();
+                this.generateNextBubble();
+                
+                if (this.shotsRemaining <= 0) {
+                    setTimeout(() => this.checkGameOver(), 1000);
+                }
+            }
+
+            animateBubble(bubble) {
+                const animate = () => {
+                    if (!bubble.moving) return;
+                    
+                    bubble.x += bubble.vx;
+                    bubble.y += bubble.vy;
+                    
+                    // Wall bouncing
+                    if (bubble.x - bubble.radius <= 0 || bubble.x + bubble.radius >= this.canvas.width) {
+                        bubble.vx = -bubble.vx;
+                        bubble.x = Math.max(bubble.radius, Math.min(this.canvas.width - bubble.radius, bubble.x));
+                    }
+                    
+                    // Check collision with existing bubbles
+                    const collision = this.checkBubbleCollision(bubble);
+                    if (collision || bubble.y <= 0) {
+                        bubble.moving = false;
+                        this.placeBubble(bubble);
+                        return;
+                    }
+                    
+                    requestAnimationFrame(animate);
+                };
+                
+                animate();
+            }
+
+            checkBubbleCollision(movingBubble) {
+                for (let row = 0; row < this.bubbleGrid.length; row++) {
+                    if (!this.bubbleGrid[row]) continue;
+                    
+                    for (let col = 0; col < this.bubbleGrid[row].length; col++) {
+                        const bubble = this.bubbleGrid[row][col];
+                        if (!bubble) continue;
+                        
+                        const dx = movingBubble.x - bubble.x;
+                        const dy = movingBubble.y - bubble.y;
+                        const distance = Math.sqrt(dx * dx + dy * dy);
+                        
+                        if (distance < bubble.radius * 2) {
+                            return { row, col, bubble };
+                        }
+                    }
+                }
+                return null;
+            }
+
+            placeBubble(bubble) {
+                // Find the best position to place the bubble
+                const gridX = Math.floor(bubble.x / (this.bubbleRadius * 2));
+                const gridY = Math.floor(bubble.y / (this.bubbleRadius * 1.8));
+                
+                // Find empty spot near collision point
+                for (let rowOffset = -1; rowOffset <= 1; rowOffset++) {
+                    for (let colOffset = -1; colOffset <= 1; colOffset++) {
+                        const targetRow = Math.max(0, gridY + rowOffset);
+                        const targetCol = Math.max(0, gridX + colOffset);
+                        
+                        if (!this.bubbleGrid[targetRow]) {
+                            this.bubbleGrid[targetRow] = [];
+                        }
+                        
+                        if (!this.bubbleGrid[targetRow][targetCol]) {
+                            const offset = (targetRow % 2) * this.bubbleRadius;
+                            this.bubbleGrid[targetRow][targetCol] = {
+                                color: bubble.color,
+                                x: targetCol * (this.bubbleRadius * 2) + this.bubbleRadius + offset,
+                                y: targetRow * (this.bubbleRadius * 1.8) + this.bubbleRadius,
+                                radius: this.bubbleRadius,
+                                row: targetRow,
+                                col: targetCol
+                            };
+                            
+                            this.checkMatches(targetRow, targetCol);
+                            return;
+                        }
+                    }
+                }
+            }
+
+            checkMatches(row, col) {
+                const bubble = this.bubbleGrid[row][col];
+                if (!bubble) return;
+                
+                const matchingBubbles = this.findMatchingBubbles(row, col, bubble.color);
+                
+                if (matchingBubbles.length >= 3) {
+                    this.currentCombo++;
+                    if (this.currentCombo > this.maxCombo) {
+                        this.maxCombo = this.currentCombo;
+                    }
+                    
+                    this.removeBubbles(matchingBubbles);
+                    this.removeFloatingBubbles();
+                    
+                    // Calculate score with combo bonus
+                    const baseScore = matchingBubbles.length * 10;
+                    const comboBonus = this.currentCombo * 5;
+                    const totalScore = baseScore + comboBonus;
+                    
+                    this.score += totalScore;
+                    this.bubblesPopped += matchingBubbles.length;
+                    this.totalBubblesPopped += matchingBubbles.length;
+                    
+                    // Show combo indicator
+                    if (this.currentCombo > 1) {
+                        this.showComboIndicator();
+                    }
+                    
+                    // Award power-ups for good performance
+                    if (matchingBubbles.length >= 5) {
+                        this.powerUps.bomb++;
+                        this.updatePowerUpDisplay();
+                    }
+                    
+                    if (this.currentCombo >= 3) {
+                        this.powerUps.rainbow++;
+                        this.updatePowerUpDisplay();
+                    }
+                    
+                    // Create particles
+                    matchingBubbles.forEach(pos => {
+                        const bubbleData = this.bubbleGrid[pos.row][pos.col];
+                        if (bubbleData) {
+                            this.createParticles(bubbleData.x, bubbleData.y, bubbleData.color);
+                        }
+                    });
+                    
+                    this.updateDisplay();
+                    this.checkLevelComplete();
+                } else {
+                    this.currentCombo = 0;
+                }
+            }
+
+            findMatchingBubbles(row, col, color, visited = new Set()) {
+                const key = `${row}-${col}`;
+                if (visited.has(key)) return [];
+                visited.add(key);
+                
+                const bubble = this.bubbleGrid[row] && this.bubbleGrid[row][col];
+                if (!bubble || bubble.color !== color) return [];
+                
+                let matches = [{row, col}];
+                
+                // Check all 6 neighbors (hexagonal grid)
+                const neighbors = this.getNeighbors(row, col);
+                neighbors.forEach(neighbor => {
+                    matches = matches.concat(
+                        this.findMatchingBubbles(neighbor.row, neighbor.col, color, visited)
+                    );
+                });
+                
+                return matches;
+            }
+
+            getNeighbors(row, col) {
+                const neighbors = [];
+                const isEvenRow = row % 2 === 0;
+                
+                // Standard neighbors
+                const offsets = [
+                    [-1, isEvenRow ? -1 : 0], [-1, isEvenRow ? 0 : 1],  // Top
+                    [0, -1], [0, 1],                                     // Same row
+                    [1, isEvenRow ? -1 : 0], [1, isEvenRow ? 0 : 1]     // Bottom
+                ];
+                
+                offsets.forEach(([rowOffset, colOffset]) => {
+                    const newRow = row + rowOffset;
+                    const newCol = col + colOffset;
+                    
+                    if (newRow >= 0 && newRow < this.bubbleGrid.length && 
+                        newCol >= 0 && this.bubbleGrid[newRow] && 
+                        newCol < this.bubbleGrid[newRow].length) {
+                        neighbors.push({row: newRow, col: newCol});
+                    }
+                });
+                
+                return neighbors;
+            }
+
+            removeBubbles(bubblesToRemove) {
+                bubblesToRemove.forEach(pos => {
+                    if (this.bubbleGrid[pos.row] && this.bubbleGrid[pos.row][pos.col]) {
+                        delete this.bubbleGrid[pos.row][pos.col];
+                    }
+                });
+            }
+
+            removeFloatingBubbles() {
+                // Mark all bubbles connected to the top
+                const connected = new Set();
+                
+                // Start from top row
+                for (let col = 0; col < (this.bubbleGrid[0] ? this.bubbleGrid[0].length : 0); col++) {
+                    if (this.bubbleGrid[0] && this.bubbleGrid[0][col]) {
+                        this.markConnected(0, col, connected);
+                    }
+                }
+                
+                // Remove unconnected bubbles
+                let floatingBubbles = 0;
+                for (let row = 0; row < this.bubbleGrid.length; row++) {
+                    if (!this.bubbleGrid[row]) continue;
+                    
+                    for (let col = 0; col < this.bubbleGrid[row].length; col++) {
+                        if (this.bubbleGrid[row][col] && !connected.has(`${row}-${col}`)) {
+                            const bubble = this.bubbleGrid[row][col];
+                            this.createParticles(bubble.x, bubble.y, bubble.color);
+                            delete this.bubbleGrid[row][col];
+                            floatingBubbles++;
+                        }
+                    }
+                }
+                
+                if (floatingBubbles > 0) {
+                    this.score += floatingBubbles * 15; // Bonus for floating bubbles
+                    this.bubblesPopped += floatingBubbles;
+                    this.totalBubblesPopped += floatingBubbles;
+                }
+            }
+
+            markConnected(row, col, connected) {
+                const key = `${row}-${col}`;
+                if (connected.has(key)) return;
+                
+                const bubble = this.bubbleGrid[row] && this.bubbleGrid[row][col];
+                if (!bubble) return;
+                
+                connected.add(key);
+                
+                const neighbors = this.getNeighbors(row, col);
+                neighbors.forEach(neighbor => {
+                    this.markConnected(neighbor.row, neighbor.col, connected);
+                });
+            }
+
+            createParticles(x, y, color) {
+                for (let i = 0; i < 8; i++) {
+                    const particle = document.createElement('div');
+                    particle.className = 'particle';
+                    particle.style.width = '6px';
+                    particle.style.height = '6px';
+                    particle.style.backgroundColor = color;
+                    particle.style.left = x + 'px';
+                    particle.style.top = y + 'px';
+                    
+                    const angle = (i / 8) * Math.PI * 2;
+                    const distance = 50 + Math.random() * 50;
+                    particle.style.setProperty('--dx', Math.cos(angle) * distance + 'px');
+                    particle.style.setProperty('--dy', Math.sin(angle) * distance + 'px');
+                    
+                    document.getElementById('particleSystem').appendChild(particle);
+                    
+                    setTimeout(() => {
+                        if (particle.parentNode) {
+                            particle.parentNode.removeChild(particle);
+                        }
+                    }, 1000);
+                }
+            }
+
+            showComboIndicator() {
+                const indicator = document.getElementById('comboIndicator');
+                indicator.textContent = `${this.currentCombo}x COMBO! +${this.currentCombo * 5} pts`;
+                indicator.classList.add('show');
+                
+                setTimeout(() => {
+                    indicator.classList.remove('show');
+                }, 2000);
+            }
+
+            usePowerUp(type) {
+                if (this.powerUps[type] <= 0 || !this.gameRunning) return;
+                
+                this.powerUps[type]--;
+                this.updatePowerUpDisplay();
+                
+                if (type === 'bomb') {
+                    this.useBombPowerUp();
+                } else if (type === 'rainbow') {
+                    this.useRainbowPowerUp();
+                }
+            }
+
+            useBombPowerUp() {
+                // Remove bubbles in a large radius from center
+                const centerX = this.canvas.width / 2;
+                const centerY = this.canvas.height / 3;
+                const explosionRadius = 120;
+                
+                let bubblesRemoved = 0;
+                
+                for (let row = 0; row < this.bubbleGrid.length; row++) {
+                    if (!this.bubbleGrid[row]) continue;
+                    
+                    for (let col = 0; col < this.bubbleGrid[row].length; col++) {
+                        const bubble = this.bubbleGrid[row][col];
+                        if (!bubble) continue;
+                        
+                        const distance = Math.sqrt(
+                            Math.pow(bubble.x - centerX, 2) + Math.pow(bubble.y - centerY, 2)
+                        );
+                        
+                        if (distance <= explosionRadius) {
+                            this.createParticles(bubble.x, bubble.y, bubble.color);
+                            delete this.bubbleGrid[row][col];
+                            bubblesRemoved++;
+                        }
+                    }
+                }
+                
+                this.score += bubblesRemoved * 20;
+                this.bubblesPopped += bubblesRemoved;
+                this.totalBubblesPopped += bubblesRemoved;
+                this.removeFloatingBubbles();
+                this.updateDisplay();
+                this.checkLevelComplete();
+            }
+
+            useRainbowPowerUp() {
+                // Change shooter bubble to rainbow (matches any color)
+                this.shooterBubble.color = 'rainbow';
+                this.shooterBubble.rainbow = true;
+                
+                const bubbleElement = document.getElementById('currentBubble');
+                bubbleElement.style.background = 'linear-gradient(45deg, #ef4444, #f59e0b, #10b981, #3b82f6, #8b5cf6, #ec4899)';
+            }
+
+            checkLevelComplete() {
+                let remainingBubbles = 0;
+                
+                for (let row = 0; row < this.bubbleGrid.length; row++) {
+                    if (!this.bubbleGrid[row]) continue;
+                    
+                    for (let col = 0; col < this.bubbleGrid[row].length; col++) {
+                        if (this.bubbleGrid[row][col]) {
+                            remainingBubbles++;
+                        }
+                    }
+                }
+                
+                if (remainingBubbles === 0) {
+                    this.levelComplete();
+                }
+            }
+
+            checkGameOver() {
+                // Check if bubbles reached danger line
+                const dangerLine = this.canvas.height * 0.8;
+                
+                for (let row = 0; row < this.bubbleGrid.length; row++) {
+                    if (!this.bubbleGrid[row]) continue;
+                    
+                    for (let col = 0; col < this.bubbleGrid[row].length; col++) {
+                        const bubble = this.bubbleGrid[row][col];
+                        if (bubble && bubble.y > dangerLine) {
+                            this.gameOver();
+                            return;
+                        }
+                    }
+                }
+                
+                if (this.shotsRemaining <= 0) {
+                    this.gameOver();
+                }
+            }
+
+            levelComplete() {
+                this.gameRunning = false;
+                
+                // Bonus points for remaining shots
+                const shotBonus = this.shotsRemaining * 10;
+                this.score += shotBonus;
+                
+                // Update level complete screen
+                document.getElementById('levelCompleteScore').textContent = `${this.score} Points`;
+                document.getElementById('bubblesCleared').textContent = this.bubblesPopped;
+                document.getElementById('comboBonus').textContent = this.currentCombo * 5;
+                document.getElementById('shotsUsed').textContent = 20 - this.shotsRemaining;
+                
+                document.getElementById('levelCompleteScreen').classList.add('show');
+            }
+
+            gameOver() {
+                this.gameRunning = false;
+                
+                // Update game over screen
+                document.getElementById('finalScore').textContent = this.score;
+                document.getElementById('levelsCompleted').textContent = this.level - 1;
+                document.getElementById('totalBubbles').textContent = this.totalBubblesPopped;
+                document.getElementById('bestCombo').textContent = this.maxCombo;
+                
+                document.getElementById('gameOverScreen').classList.add('show');
+            }
+
+            nextLevel() {
+                this.level++;
+                this.shotsRemaining = Math.max(15, 20 - this.level); // Fewer shots as levels increase
+                document.getElementById('levelCompleteScreen').classList.remove('show');
+                this.initializeLevel();
+                this.gameRunning = true;
+            }
+
+            updateDisplay() {
+                document.getElementById('score').textContent = this.score;
+                document.getElementById('levelDisplay').textContent = `Level ${this.level}`;
+                document.getElementById('shotsLeft').textContent = `Shots: ${this.shotsRemaining}`;
+            }
+
+            updatePowerUpDisplay() {
+                document.getElementById('bombCount').textContent = this.powerUps.bomb;
+                document.getElementById('rainbowCount').textContent = this.powerUps.rainbow;
+                
+                document.getElementById('bombPowerUp').disabled = this.powerUps.bomb <= 0;
+                document.getElementById('rainbowPowerUp').disabled = this.powerUps.rainbow <= 0;
+            }
+
+            start() {
+                this.gameRunning = true;
+                document.getElementById('startScreen').style.display = 'none';
+                document.getElementById('gameOverScreen').classList.remove('show');
+                document.getElementById('levelCompleteScreen').classList.remove('show');
+                
+                this.updatePowerUpDisplay();
+                this.gameLoop();
+            }
+
+            gameLoop() {
+                if (!this.gameRunning) return;
+                
+                this.draw();
+                requestAnimationFrame(() => this.gameLoop());
+            }
+
+            draw() {
+                // Clear canvas with gradient
+                const gradient = this.ctx.createLinearGradient(0, 0, this.canvas.width, this.canvas.height);
+                gradient.addColorStop(0, '#1e293b');
+                gradient.addColorStop(0.5, '#334155');
+                gradient.addColorStop(1, '#475569');
+                this.ctx.fillStyle = gradient;
+                this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+                
+                // Draw danger line
+                const dangerY = this.canvas.height * 0.8;
+                this.ctx.strokeStyle = 'rgba(239, 68, 68, 0.5)';
+                this.ctx.lineWidth = 2;
+                this.ctx.setLineDash([10, 5]);
+                this.ctx.beginPath();
+                this.ctx.moveTo(0, dangerY);
+                this.ctx.lineTo(this.canvas.width, dangerY);
+                this.ctx.stroke();
+                this.ctx.setLineDash([]);
+                
+                // Draw bubbles
+                this.drawBubbles();
+                
+                // Draw trajectory line
+                this.drawTrajectory();
+                
+                // Draw shooter position indicator
+                this.ctx.fillStyle = 'rgba(255, 255, 255, 0.3)';
+                this.ctx.beginPath();
+                this.ctx.arc(this.shooterPosition.x, this.shooterPosition.y, this.bubbleRadius + 5, 0, Math.PI * 2);
+                this.ctx.fill();
+            }
+
+            drawBubbles() {
+                for (let row = 0; row < this.bubbleGrid.length; row++) {
+                    if (!this.bubbleGrid[row]) continue;
+                    
+                    for (let col = 0; col < this.bubbleGrid[row].length; col++) {
+                        const bubble = this.bubbleGrid[row][col];
+                        if (!bubble) continue;
+                        
+                        // Create gradient for bubble
+                        const gradient = this.ctx.createRadialGradient(
+                            bubble.x - 5, bubble.y - 5, 2,
+                            bubble.x, bubble.y, bubble.radius
+                        );
+                        gradient.addColorStop(0, 'rgba(255, 255, 255, 0.8)');
+                        gradient.addColorStop(0.3, bubble.color);
+                        gradient.addColorStop(1, this.darkenColor(bubble.color, 30));
+                        
+                        // Draw bubble
+                        this.ctx.fillStyle = gradient;
+                        this.ctx.beginPath();
+                        this.ctx.arc(bubble.x, bubble.y, bubble.radius, 0, Math.PI * 2);
+                        this.ctx.fill();
+                        
+                        // Draw bubble outline
+                        this.ctx.strokeStyle = 'rgba(255, 255, 255, 0.5)';
+                        this.ctx.lineWidth = 2;
+                        this.ctx.stroke();
+                        
+                        // Draw highlight
+                        this.ctx.fillStyle = 'rgba(255, 255, 255, 0.6)';
+                        this.ctx.beginPath();
+                        this.ctx.arc(bubble.x - 6, bubble.y - 6, 4, 0, Math.PI * 2);
+                        this.ctx.fill();
+                    }
+                }
+            }
+
+            drawTrajectory() {
+                if (!this.trajectoryLine || this.mouse.y > this.shooterPosition.y) return;
+                
+                // Clear previous dots
+                document.getElementById('trajectoryDots').innerHTML = '';
+                
+                // Draw trajectory dots
+                const distance = 300;
+                const steps = 15;
+                const angle = this.trajectoryLine.angle;
+                
+                for (let i = 1; i <= steps; i++) {
+                    const x = this.shooterPosition.x + Math.cos(angle) * (distance / steps) * i;
+                    const y = this.shooterPosition.y + Math.sin(angle) * (distance / steps) * i;
+                    
+                    if (y > 0 && x > 0 && x < this.canvas.width) {
+                        const dot = document.createElement('div');
+                        dot.className = 'trajectory-dot';
+                        dot.style.left = (x - 3) + 'px';
+                        dot.style.top = (y - 3) + 'px';
+                        dot.style.animationDelay = (i * 0.1) + 's';
+                        
+                        document.getElementById('trajectoryDots').appendChild(dot);
+                    }
+                }
+            }
+
+            darkenColor(color, percent) {
+                const num = parseInt(color.replace("#", ""), 16);
+                const amt = Math.round(2.55 * percent);
+                const R = Math.max(0, (num >> 16) - amt);
+                const G = Math.max(0, (num >> 8 & 0x00FF) - amt);
+                const B = Math.max(0, (num & 0x0000FF) - amt);
+                return "#" + (0x1000000 + R * 0x10000 + G * 0x100 + B).toString(16).slice(1);
+            }
+
+            restart() {
+                this.score = 0;
+                this.level = 1;
+                this.shotsRemaining = 20;
+                this.currentCombo = 0;
+                this.maxCombo = 0;
+                this.bubblesPopped = 0;
+                this.totalBubblesPopped = 0;
+                this.powerUps = { bomb: 1, rainbow: 1 };
+                
+                this.initializeLevel();
+                this.start();
+            }
+
+            showMenu() {
+                document.getElementById('gameOverScreen').classList.remove('show');
+                document.getElementById('levelCompleteScreen').classList.remove('show');
+                document.getElementById('startScreen').style.display = 'flex';
+                this.gameRunning = false;
+            }
+        }
+
+        let game = new BubblePopGame();
+
+        function startGame() {
+            game.start();
+        }
+
+        function usePowerUp(type) {
+            game.usePowerUp(type);
+        }
+
+        function nextLevel() {
+            game.nextLevel();
+        }
+
+        function restartGame() {
+            game.restart();
+        }
+
+        function showMenu() {
+            game.showMenu();
+        }
+
+        // Prevent context menu on canvas
+        document.addEventListener('contextmenu', function(e) {
+            if (e.target.tagName === 'CANVAS') {
+                e.preventDefault();
+            }
+        });
+
+        // Initialize on load
+        window.addEventListener('load', () => {
+            game.setupCanvas();
+        });
+    </script>
+</body>
+</html>
